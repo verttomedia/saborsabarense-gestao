@@ -235,7 +235,7 @@ dialog::backdrop{background:rgba(20,14,10,.55)}
 .ctabs{display:flex;gap:6px;overflow-x:auto;margin:6px 0 16px;padding-bottom:4px;scrollbar-width:none}.ctabs button{flex:0 0 auto;display:flex;align-items:center;gap:8px;min-height:46px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-weight:700;cursor:pointer}.ctabs button span{min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:var(--surf2);font-size:12px;display:inline-grid;place-items:center}.ctabs button span.hot{background:var(--terra);color:#fff}.ctabs button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}.ctabs button.on span{background:rgba(255,255,255,.2);color:inherit}
 .apr{display:grid;grid-template-columns:minmax(0,420px) minmax(0,1fr);gap:22px;margin-bottom:16px;align-items:start}.apbt{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}.apbt .btn{white-space:normal;padding:0 10px;font-size:16px;line-height:1.15}
 .car{position:relative;border-radius:14px;overflow:hidden;background:#111;aspect-ratio:4/5;width:100%}.car.v{aspect-ratio:9/16;max-width:340px;margin:0 auto}.car.vazio{display:grid;place-items:center;background:var(--surf2);color:var(--mut);font-size:14px}
-.car-tr{display:flex;height:100%;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}.car-tr::-webkit-scrollbar{display:none}.car-it{flex:0 0 100%;height:100%;scroll-snap-align:start;display:grid;place-items:center}.car-it .md{width:100%;height:100%;object-fit:contain;border-radius:0;max-height:none}
+.car-tr{display:flex;height:100%;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}.car-tr::-webkit-scrollbar{display:none}.car-it{position:relative;flex:0 0 100%;height:100%;scroll-snap-align:start;display:grid;place-items:center}.car-it .md{width:100%;height:100%;object-fit:contain;border-radius:0;max-height:none}
 .car-n{position:absolute;top:10px;right:10px;background:rgba(0,0,0,.6);color:#fff;font-size:12px;font-weight:700;padding:3px 9px;border-radius:999px}.car-b{position:absolute;top:50%;transform:translateY(-50%);width:34px;height:34px;border-radius:50%;border:0;background:rgba(255,255,255,.85);color:#111;font-size:20px;cursor:pointer}.car-b.prev{left:8px}.car-b.next{right:8px}
 .pdb{margin-top:10px;padding:10px 12px;border-radius:12px;background:var(--surf);font-size:14px}.pdb>div{margin-top:4px}.ajb{margin-top:8px;padding:10px 12px;border-radius:12px;background:light-dark(#fdecea,#3a1e1c);font-size:14px}
 .mds.sm .md,.mds.sm audio{max-height:90px;width:auto}.hist{margin-top:10px;font-size:14px}.hist summary{cursor:pointer;font-weight:700}
@@ -248,6 +248,7 @@ dialog::backdrop{background:rgba(20,14,10,.55)}
 .upb{display:block;height:6px;border-radius:3px;background:var(--surf2);margin-top:4px;overflow:hidden}.upb i{display:block;height:100%;background:var(--gold)}.okt{color:var(--green)}
 .drvl{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:end;margin-top:10px}iframe.drv{width:100%;height:100%;border:0;min-height:110px;background:#000}
 @media(max-width:600px){.drvl{grid-template-columns:1fr}}
+.vid-err{font-size:13px;padding:8px 10px;background:light-dark(#fff4e0,#3a2e1a);border-radius:8px;margin-top:6px}.car-it .vid-err{position:absolute;bottom:10px;left:10px;right:10px}
 @media(max-width:700px){.lzh{display:none}.lzr{grid-template-columns:1fr 1fr;gap:6px 10px;padding:10px 0}.lzr .pn{grid-column:1/-1}.lzc small{display:block;margin-bottom:3px}.stp{grid-template-columns:44px minmax(0,1fr) 44px;min-height:48px}.lze{grid-template-columns:minmax(0,1fr) 150px}.lze .btn{grid-column:1/-1;justify-self:start}.apr{grid-template-columns:minmax(0,1fr)}.lzbar{border-radius:12px 12px 0 0;padding:10px 12px}}
 </style>
 </head>
@@ -702,7 +703,7 @@ const catDe=p=>/churrasco/i.test(p)?'churrasco':'padrao';
 
 // arquivos (Supabase Storage, privado)
 const BUCKET='arquivos',URLS=new Map(),LOCAL=new Map();
-const tipoArq=f=>/^audio\//.test(f.type)?'audio':/^video\//.test(f.type)?'video':/^image\//.test(f.type)?'imagem':'arquivo';
+const tipoArq=f=>/^audio\//.test(f.type)||/\.(m4a|mp3|ogg|opus|wav|webm)$/i.test(f.name)&&!/^video/.test(f.type)?'audio':/^video\//.test(f.type)||/\.(mov|mp4|m4v|hevc|avi|mkv)$/i.test(f.name)?'video':/^image\//.test(f.type)||/\.(jpe?g|png|gif|webp|heic|heif)$/i.test(f.name)?'imagem':'arquivo';
 const limpaNome=n=>String(n||'arquivo').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^\w.-]+/g,'-').slice(-60);
 function avisoUpload(t){toast(t);const e=document.getElementById('up-err');if(e){e.textContent=t;e.className='late s14';e.hidden=false}else alert(t)}
 let tokenAtual='';
@@ -723,11 +724,14 @@ async function enviarArquivo(pasta,file,nome){
   if(error){console.error(error);const m=String(error.message||error);avisoUpload(/row-level|security|403|unauthorized|jwt/i.test(m)?`Sem permissão para enviar “${file.name}”. Saia e entre de novo no site; se continuar, avise a Vertto. (${m})`:/size|large|413/i.test(m)?`“${file.name}” (${mb} MB) passou do limite. Comprima ou use o link do Drive. (${m})`:/mime|type/i.test(m)?`Tipo de arquivo não aceito: “${file.name}”. (${m})`:`Não foi possível enviar “${file.name}” (${mb} MB). Detalhe: ${m}`);return null}
   upStatus(`“${esc(file.name)}” enviado ✓`,'okt');
   try{LOCAL.set(path,URL.createObjectURL(file))}catch(e){}
-  return {path,tipo:tipoArq(file),nome:nome||file.name,tam:file.size}}
+  const r={path,tipo:tipoArq(file),nome:nome||file.name,tam:file.size};if(r.tipo==='video'&&ehMov(file)){r.converter=true;setTimeout(()=>avisoUpload(`“${file.name}” está no formato do iPhone (MOV), que não abre em todos os navegadores. Ele foi enviado e será convertido para MP4 automaticamente. Para evitar a espera, exporte em MP4 (H.264) ou, no iPhone, use Ajustes › Câmera › Formatos › “Mais compatível”.`),50)}
+  return r}
 function driveId(u){const m=/\/d\/([\w-]{20,})|[?&]id=([\w-]{20,})/.exec(u||'');return m?(m[1]||m[2]):''}
+function vidErro(v){if(v.dataset.err)return;v.dataset.err=1;const d=document.createElement('div');d.className='vid-err';d.innerHTML=`Este navegador não consegue tocar este vídeo (provável formato HEVC/MOV do iPhone). A Vertto converte para MP4 em seguida.${v.src?` <a href="${esc(v.src)}" target="_blank" rel="noopener">Baixar e assistir</a>`:''}`;v.after(d)}
+const ehMov=f=>/quicktime|hevc/i.test(f.type||'')||/\.(mov|hevc|heic)$/i.test(f.name||'');
 function midia(a,cls){if(a.tipo==='drive'){const id=driveId(a.url);return id?`<iframe class="md drv ${cls||''}" src="https://drive.google.com/file/d/${esc(id)}/preview" allow="autoplay" allowfullscreen loading="lazy" title="${esc(a.nome||'Vídeo do Drive')}"></iframe>`:`<a class="btn sm" target="_blank" rel="noopener" href="${esc(a.url)}">${esc(a.nome||'Abrir link')}</a>`}const src=LOCAL.get(a.path)||(URLS.get(a.path)||{}).u||'';const at=src?`src="${esc(src)}"`:`data-src="${esc(a.path)}"`;
   if(a.tipo==='audio')return `<audio controls preload="none" ${at} class="${cls||''}"></audio>`;
-  if(a.tipo==='video')return `<video controls playsinline preload="metadata" ${at} class="md ${cls||''}"></video>`;
+  if(a.tipo==='video')return `<video controls playsinline preload="metadata" ${at} class="md ${cls||''}" onerror="vidErro(this)" onloadedmetadata="if(!this.videoWidth)vidErro(this)"></video>`;
   if(a.tipo==='imagem')return `<img alt="${esc(a.nome||'Imagem')}" loading="lazy" ${at} class="md ${cls||''}">`;
   return `<a class="btn sm" target="_blank" rel="noopener" ${src?`href="${esc(src)}"`:`data-src="${esc(a.path)}" href="#"`}>${esc(a.nome||'Arquivo')}</a>`}
 async function hidratar(){if(!sb)return;const els=[...document.querySelectorAll('[data-src]')];if(!els.length)return;

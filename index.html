@@ -245,6 +245,8 @@ dialog::backdrop{background:rgba(20,14,10,.55)}
 .mgi.add{display:grid;place-items:center;align-content:center;gap:2px;cursor:pointer;border-style:dashed;font-size:28px;color:var(--mut)}.mgi.add small{font-size:12px}
 .verd{display:grid;grid-template-columns:minmax(0,360px) minmax(0,1fr);gap:18px}
 @media(max-width:800px){.apr,.verd{grid-template-columns:1fr}.pli{grid-template-columns:84px minmax(0,1fr)}.pli .th,.th.vazio{width:84px;height:84px}.grade{grid-template-columns:repeat(3,1fr);gap:4px}.gt{display:none}.gi .th{border-radius:4px}}
+.drvl{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:end;margin-top:10px}iframe.drv{width:100%;height:100%;border:0;min-height:110px;background:#000}
+@media(max-width:600px){.drvl{grid-template-columns:1fr}}
 @media(max-width:700px){.lzh{display:none}.lzr{grid-template-columns:1fr 1fr;gap:6px 10px;padding:10px 0}.lzr .pn{grid-column:1/-1}.lzc small{display:block;margin-bottom:3px}.stp{grid-template-columns:44px minmax(0,1fr) 44px;min-height:48px}.lze{grid-template-columns:minmax(0,1fr) 150px}.lze .btn{grid-column:1/-1;justify-self:start}.apr{grid-template-columns:minmax(0,1fr)}.lzbar{border-radius:12px 12px 0 0;padding:10px 12px}}
 </style>
 </head>
@@ -701,14 +703,17 @@ const catDe=p=>/churrasco/i.test(p)?'churrasco':'padrao';
 const BUCKET='arquivos',URLS=new Map(),LOCAL=new Map();
 const tipoArq=f=>/^audio\//.test(f.type)?'audio':/^video\//.test(f.type)?'video':/^image\//.test(f.type)?'imagem':'arquivo';
 const limpaNome=n=>String(n||'arquivo').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^\w.-]+/g,'-').slice(-60);
+function avisoUpload(t){toast(t);const e=document.getElementById('up-err');if(e){e.textContent=t;e.hidden=false}else alert(t)}
 async function enviarArquivo(pasta,file,nome){
-  if(file.size>50*1024*1024){toast('Arquivo maior que 50 MB. Comprima o vídeo e tente de novo.');return null}
+  const mb=(file.size/1048576).toFixed(1).replace('.',',');
+  if(file.size>50*1024*1024){avisoUpload(`“${file.name}” tem ${mb} MB e o limite é 50 MB por arquivo. Comprima o vídeo ou suba no Google Drive e cole o link no campo logo abaixo.`);return null}
   const path=pasta+'/'+Date.now().toString(36)+'-'+limpaNome(nome||file.name);
   const {error}=await sb.storage.from(BUCKET).upload(path,file,{contentType:file.type||'application/octet-stream',upsert:false});
-  if(error){console.error(error);toast(/row-level|403|Unauthorized/i.test(error.message||'')?'Você não tem permissão para enviar este arquivo.':'Não foi possível enviar o arquivo. Confira a internet.');return null}
+  if(error){console.error(error);const m=String(error.message||error.error||error.statusCode||error);avisoUpload(/row-level|security|403|unauthorized/i.test(m)?`Sem permissão para enviar “${file.name}”. Saia e entre de novo no site; se continuar, avise a Vertto. (${m})`:/size|large|413/i.test(m)?`“${file.name}” (${mb} MB) passou do limite. Comprima ou use o link do Drive. (${m})`:/mime|type/i.test(m)?`Tipo de arquivo não aceito: “${file.name}”. (${m})`:`Não foi possível enviar “${file.name}” (${mb} MB). Detalhe: ${m}`);return null}
   try{LOCAL.set(path,URL.createObjectURL(file))}catch(e){}
   return {path,tipo:tipoArq(file),nome:nome||file.name,tam:file.size}}
-function midia(a,cls){const src=LOCAL.get(a.path)||(URLS.get(a.path)||{}).u||'';const at=src?`src="${esc(src)}"`:`data-src="${esc(a.path)}"`;
+function driveId(u){const m=/\/d\/([\w-]{20,})|[?&]id=([\w-]{20,})/.exec(u||'');return m?(m[1]||m[2]):''}
+function midia(a,cls){if(a.tipo==='drive'){const id=driveId(a.url);return id?`<iframe class="md drv ${cls||''}" src="https://drive.google.com/file/d/${esc(id)}/preview" allow="autoplay" allowfullscreen loading="lazy" title="${esc(a.nome||'Vídeo do Drive')}"></iframe>`:`<a class="btn sm" target="_blank" rel="noopener" href="${esc(a.url)}">${esc(a.nome||'Abrir link')}</a>`}const src=LOCAL.get(a.path)||(URLS.get(a.path)||{}).u||'';const at=src?`src="${esc(src)}"`:`data-src="${esc(a.path)}"`;
   if(a.tipo==='audio')return `<audio controls preload="none" ${at} class="${cls||''}"></audio>`;
   if(a.tipo==='video')return `<video controls playsinline preload="metadata" ${at} class="md ${cls||''}"></video>`;
   if(a.tipo==='imagem')return `<img alt="${esc(a.nome||'Imagem')}" loading="lazy" ${at} class="md ${cls||''}">`;
@@ -929,7 +934,7 @@ function rzEnviar(){rzLer();const r=rzG(),err=document.getElementById('rz-err');
 let ctab=null,pdTmp=null;
 const ONDE_POST=['Feed','Carrossel','Reels','Story','Status do WhatsApp','iFood','Google'];
 const AJ_RAPIDO=['Trocar foto ou vídeo','Mudar a legenda','Mudar a data','Ajustar a edição do vídeo','Mudar a ordem','Outra coisa'];
-const visuais=p=>(p.anexos||[]).filter(a=>a.tipo==='imagem'||a.tipo==='video');
+const visuais=p=>(p.anexos||[]).filter(a=>a.tipo==='imagem'||a.tipo==='video'||a.tipo==='drive');
 const thumb=p=>{const a=visuais(p)[0]||((p.pedido||{}).refs||[]).find(x=>x.tipo==='imagem'||x.tipo==='video');return a?midia(a,'th'):`<div class="th vazio">${esc(p.formato||'Sem arquivo')}</div>`};
 const vertical=p=>/reels|story|status|trend/i.test(p.formato||'');
 const quandoPost=p=>{if(!p.data)return 'sem data';const n=Math.round((pd(p.data)-today())/864e5);return `${DOWL[dw(pd(p.data))]}, ${dm(p.data)}`+(n<0&&p.status!=='Publicado'?' <span class="late">(atrasado)</span>':n===0?' (hoje)':n===1?' (amanhã)':n>1&&n<8?` (em ${n} dias)`:'')};
@@ -969,9 +974,11 @@ function verDlg(id){const p=S.post.find(x=>x.id===id);if(!p)return;
 function postDlg(id){const p=S.post.find(x=>x.id===id);if(!p)return;const L=p.anexos||[],aj=p.aprovacao&&p.aprovacao.status==='ajuste'?ultAjuste(p):null;
   openDlg(`<h2>${esc(p.titulo)}</h2><div>${tagsPost(p)} <span class="tag t-interno">${esc(p.status)}</span></div>
    ${aj?`<div class="ajb" style="margin-top:10px"><b>Alteração pedida por ${esc(aj.autor)}:</b> ${esc((aj.texto||'').replace(/^Ajuste: /,''))}</div>`:''}${pedidoBox(p)}
-   <h3 style="margin:14px 0 4px">Material</h3><p class="mut s13" style="margin:0 0 8px">Fotos e vídeos do post. Em carrossel, a ordem aqui é a ordem que vai ao ar. Até 50 MB por arquivo.</p>
+   <h3 style="margin:14px 0 4px">Material</h3><p class="mut s13" style="margin:0 0 8px">Fotos e vídeos do post. Em carrossel, a ordem aqui é a ordem que vai ao ar. Até 50 MB por arquivo; acima disso, use o link do Drive.</p>
    <div class="mgr">${L.map((a,i)=>`<div class="mgi"><span class="mgn">${i+1}</span>${midia(a)}<div class="mgb"><button type="button" class="btn sm" data-mord="${esc(p.id)}|${i}|-1" ${i?'':'disabled'} aria-label="Mover para antes">‹</button><button type="button" class="btn sm" data-pax="${esc(p.id)}|${i}" aria-label="Remover">✕</button><button type="button" class="btn sm" data-mord="${esc(p.id)}|${i}|1" ${i<L.length-1?'':'disabled'} aria-label="Mover para depois">›</button></div></div>`).join('')}
     <label class="mgi add">＋<small>Fotos ou vídeos</small><input type="file" multiple accept="image/*,video/*" data-pup="${esc(p.id)}" hidden></label></div>
+   <p class="late s14" id="up-err" hidden></p>
+   <div class="drvl"><label class="f">Vídeo grande? Suba no Google Drive, deixe “qualquer pessoa com o link pode ver” e cole o link aqui<input id="md-drv" placeholder="https://drive.google.com/file/d/…"></label><button type="button" class="btn" data-mdrv="${esc(p.id)}">Adicionar link</button></div>
    <div class="fg" style="margin-top:12px"><label class="f">Formato<select id="md-fmt">${['Reels','Carrossel','Post do perfil','Story','Trend','Foto de cardápio','Status'].map(f=>`<option ${p.formato===f?'selected':''}>${f}</option>`).join('')}</select></label><label class="f">Vai ao ar em<input type="date" id="md-data" value="${esc(p.data||'')}"></label></div>
    <label class="f" style="margin-top:8px">Legenda<textarea id="md-leg" rows="5">${esc(p.legenda||'')}</textarea></label>
    ${historico(p)}
@@ -1066,8 +1073,9 @@ vw.addEventListener('submit',e=>{if(e.target.id==='rzform'){e.preventDefault();e
 dlg.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
   if(d.lzcolaok!==undefined){const t=document.getElementById('lzc-txt').value;const n=lzImportar(t);dlg.close();lzSujo=true;render();toast(n?`Preenchido: ${n} informações. Confira e anote os pratos.`:'Não reconheci o relatório. Confira o texto.')}
   else if(d.lzpok!==undefined){const sel=[...dlg.querySelectorAll('#lzpc .chip.on')].map(x=>x.dataset.multi);const o=(document.getElementById('lzp-outro').value||'').trim();if(o&&!sel.includes(o))sel.push(o);lz.pratos=sel;lzSujo=true;dlg.close();render()}
-  else if(d.pax){const [id,i]=d.pax.split('|');const p=S.post.find(x=>x.id===id);if(!p)return;if(!b._armed){b._armed=true;b.textContent='Apagar?';return}const a=(p.anexos||[]).slice();const [rm]=a.splice(+i,1);upd('post',id,Object.assign(mlCampos(),{anexos:a})).then(()=>postDlg(id));if(rm&&sb)sb.storage.from(BUCKET).remove([rm.path]).catch(()=>{})}
+  else if(d.pax){const [id,i]=d.pax.split('|');const p=S.post.find(x=>x.id===id);if(!p)return;if(!b._armed){b._armed=true;b.textContent='Apagar?';return}const a=(p.anexos||[]).slice();const [rm]=a.splice(+i,1);upd('post',id,Object.assign(mlCampos(),{anexos:a})).then(()=>postDlg(id));if(rm&&rm.path&&sb)sb.storage.from(BUCKET).remove([rm.path]).catch(()=>{})}
   else if(d.mord){const [id,i,dir]=d.mord.split('|');const p=S.post.find(x=>x.id===id);const a=(p.anexos||[]).slice();const j=+i+(+dir);if(j<0||j>=a.length)return;[a[+i],a[j]]=[a[j],a[+i]];upd('post',id,Object.assign(mlCampos(),{anexos:a})).then(()=>postDlg(id))}
+  else if(d.mdrv){const u=(document.getElementById('md-drv').value||'').trim();if(!driveId(u)){avisoUpload('Cole um link de arquivo do Google Drive (ele tem /file/d/ no endereço).');return}const p=S.post.find(x=>x.id===d.mdrv);upd('post',p.id,Object.assign(mlCampos(),{anexos:[...(p.anexos||[]),{tipo:'drive',url:u,nome:'Vídeo do Drive'}]})).then(()=>postDlg(p.id));toast('Link adicionado')}
   else if(d.mlsalva){const c=mlCampos();upd('post',d.mlsalva,c);toast('Salvo')}
   else if(d.penv){const p=S.post.find(x=>x.id===d.penv);const c=mlCampos();if(!visuais(p).length){toast('Anexe pelo menos uma foto ou vídeo');return}const v=(p.versao||0)+1;upd('post',p.id,Object.assign(c,{status:'Aprovação',versao:v,aprovacao:{status:'pendente',em:Date.now()},comentarios:comentar(p,v>1?`Versão ${v} enviada para aprovação`:'Enviado para aprovação','envio')}));dlg.close();ctab='aprovar';render();toast('Enviado para aprovação')}
   else if(d.ajok){const p=S.post.find(x=>x.id===d.ajok);const ch=[...dlg.querySelectorAll('#aj-ch .chip.on')].map(x=>x.dataset.multi),it=[...dlg.querySelectorAll('#aj-it .chip.on')].map(x=>x.dataset.multi),tx=(document.getElementById('aj-txt').value||'').trim();

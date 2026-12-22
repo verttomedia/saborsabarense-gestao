@@ -41,10 +41,20 @@ Cada uma recebe um e-mail, clica no link e cria a própria senha. Se alguém esq
 
 Para tirar o acesso de alguém, basta apagar o usuário nessa mesma tela.
 
+### 5. Atualização 2: equipe, relatos e arquivos
+No **SQL Editor**, cole o conteúdo de `supabase/002-equipe.sql` e clique em **Run**. Isso cria:
+- os perfis de acesso: **admin** (proprietários e Vertto, veem tudo) e **gerente** (veem só *Lançamento do dia* e *Relatos*);
+- a área de arquivos para fotos, vídeos e áudios, que é privada e só abre com login.
+
+Quem não tem perfil entra como gerente.
+
 ## Uso no dia a dia
 - O endereço do site pode virar atalho no celular: no navegador, use **Adicionar à tela inicial**.
 - Todas as alterações aparecem na hora para quem estiver com o site aberto.
 - Cada registro guarda quem alterou por último e quando.
+- **Lançamento do dia** (gerentes): marmitas por prato e tamanho em cada canal (delivery, balcão, iFood, InstaPedidos e empresas), entregadores e salão.
+- **Relatos** (gerentes): reclamações, sugestões e ocorrências com dia, hora, onde, motivo, prato, gravidade, áudio e foto.
+- **Conteúdo → Para aprovar**: a Vertto anexa fotos e vídeos à pauta, e os proprietários aprovam ou pedem ajuste. Depois de publicado, o post vai para **Publicados**, com o link.
 
 ## Limites do plano grátis
 - **Supabase Free**: 500 MB de banco (anos de uso para este volume) e até 50 mil usuários.

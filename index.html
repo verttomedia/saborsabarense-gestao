@@ -738,11 +738,11 @@ const din=(id,v,lab)=>`<label class="f din">${esc(lab)}<span><i>R$</i><input dat
 function tampasCard(secK,tit){const z=lz,sec=z[secK==='d'?'delivery':'salao'],t=tampasDe(sec);
   return `<div class="card"><h3>${tit}</h3>
    <div class="tpt"><div><b>Total de tampas</b><small>a contagem que vocês já fazem</small></div>${stp(secK+'.t',sec.tampasInf,'total de tampas')}</div>
-   <h3 style="margin-top:16px">Por prato <small class="mut s13" style="font-weight:500">para saber o que mais sai</small></h3>
+   ${cfg().porPrato?`<h3 style="margin-top:16px">Por prato <small class="mut s13" style="font-weight:500">para saber o que mais sai</small></h3>
    <div class="chips" style="margin-bottom:6px">${z.pratos.map(p=>`<span class="chip on">${esc(p)}</span>`).join('')}<button type="button" class="chip" data-lzp="abrir">+ Escolher pratos</button></div>
    <div class="lzg"><div class="lzh"><span>Prato</span><span>Pequena</span><span>Grande</span></div>
    ${z.pratos.map((p,i)=>{const q=sec.vendas[p]||{};return `<div class="lzr"><span class="pn">${esc(p)}</span><div class="lzc"><small>Pequena</small>${stp(secK+'.v.'+i+'.P',q.P,p+' pequena')}</div><div class="lzc"><small>Grande</small>${stp(secK+'.v.'+i+'.G',q.G,p+' grande')}</div></div>`}).join('')}</div>
-   ${t.sobra?`<div class="lzsum">Os pratos somam <b>${t.P+t.G}</b>, mais que o total de <b>${t.total}</b> tampas. <span class="late">Confira.</span></div>`:t.inf&&t.falta&&(t.P+t.G)?`<div class="lzsum">Faltam <b>${t.falta}</b> tampas para anotar o prato.</div>`:t.inf&&!t.falta&&t.total?`<div class="lzsum ok">Todas as ${t.total} tampas com prato anotado. ✓</div>`:''}</div>`}
+   ${t.sobra?`<div class="lzsum">Os pratos somam <b>${t.P+t.G}</b>, mais que o total de <b>${t.total}</b> tampas. <span class="late">Confira.</span></div>`:t.inf&&t.falta&&(t.P+t.G)?`<div class="lzsum">Faltam <b>${t.falta}</b> tampas para anotar o prato.</div>`:t.inf&&!t.falta&&t.total?`<div class="lzsum ok">Todas as ${t.total} tampas com prato anotado. ✓</div>`:''}`:''}</div>`}
 V.lancar=()=>{lzGarantir();const z=lz,T=lzTot(z);const salvo=S.lanc.find(x=>x.id===z.data&&x.lancamento);
   const nomesEnt=[...new Set(S.lanc.flatMap(l=>((((l.lancamento||{}).delivery)||{}).entregadores||[]).map(e=>e.nome)).filter(Boolean))];
   const abas=[['delivery','Delivery',`${T.td.n} tampas · ${R(T.totD)}`],['salao','Salão',`${T.ts.n} tampas · ${T.com} comandas`],['fechamento','Fechamento',`Total ${R(T.total)}`]];
@@ -963,14 +963,15 @@ dlg.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return
 dlg.addEventListener('change',e=>{const el=e.target;if(el.dataset.pup&&el.files)postAnexar(el.dataset.pup,[...el.files])});
 
 function cardapioAjustes(){const c=cfg(),vc=c.valorComanda||{};
-  return `<form id="cardf" class="grid g2e" style="margin-top:16px"><div class="card"><h3>Pratos do cardápio</h3><p class="mut s14">Um por linha. Aparecem no Lançamento do dia e nos Relatos.</p><label class="f">Pratos<textarea id="cd-pratos" rows="10">${esc(pratosCat().join('\n'))}</textarea></label></div>
+  return `<form id="cardf" class="grid g2e" style="margin-top:16px"><div class="card"><h3>Pratos do cardápio</h3><p class="mut s14">Um por linha. Aparecem no Lançamento do dia e nos Relatos.</p><label class="f">Pratos<textarea id="cd-pratos" rows="10">${esc(pratosCat().join('\n'))}</textarea></label>
+   <label class="ckl" style="display:flex;gap:10px;align-items:flex-start;margin-top:12px"><input type="checkbox" id="cd-porprato" ${cfg().porPrato?'checked':''} style="width:20px;height:20px;margin-top:2px"><span><b>Anotar tampas por prato e tamanho</b><br><small class="mut">Deixe desligado enquanto a equipe só conta o total de tampas. Ligue quando começarem a anotar o prato e se foi pequena ou grande.</small></span></label></div>
    <div class="card"><h3>Empresas com contrato</h3><p class="mut s14">Separe por vírgula. Cada uma ganha um contador de comandas no Salão.</p><label class="f">Empresas<input id="cd-emp" value="${esc(empresas().join(', '))}"></label>
    ${empresas().length?`<p class="mut s14" style="margin-top:12px">Valor cobrado por comanda (opcional). Com ele, o Hub calcula quanto faturar de cada empresa no fim do mês.</p><div class="pgs">${empresas().map((e,i)=>`<label class="f din">${esc(e)}<span><i>R$</i><input id="vc-${i}" inputmode="decimal" value="${br2(vc[e])}" placeholder="0,00"></span></label>`).join('')}</div>`:''}
    <div class="btns" style="justify-content:flex-end;margin-top:12px"><button class="btn pri" type="submit">Salvar</button></div></div></form>`}
 document.getElementById('view').addEventListener('submit',e=>{if(e.target.id!=='cardf')return;e.preventDefault();e.stopImmediatePropagation();dirty.clear();const g=id=>(document.getElementById(id)||{}).value||'';
   const vc={};empresas().forEach((x,i)=>{const v=moeda(g('vc-'+i));if(v!=='')vc[x]=v});
   const pratos=g('cd-pratos').split('\n').map(x=>x.trim()).filter(Boolean),emp=g('cd-emp').split(',').map(x=>x.trim()).filter(Boolean);
-  const o=Object.assign({},cfg(),{id:'config',pratos,empresas:emp,valorComanda:vc});delete o.exemplo;delete o.precos;put('meta',o);toast('Ajustes salvos')},true);
+  const o=Object.assign({},cfg(),{id:'config',pratos,empresas:emp,valorComanda:vc,porPrato:!!(document.getElementById('cd-porprato')||{}).checked});delete o.exemplo;delete o.precos;put('meta',o);toast('Ajustes salvos')},true);
 async function carregarPerfil(){try{const {data,error}=await sb.from('perfis').select('nome,papel').eq('user_id',me.id).maybeSingle();
   if(error){papel=/PGRST205|42P01|does not exist|schema cache/i.test((error.code||'')+' '+(error.message||''))?'admin':'gerente'}else{papel=(data&&data.papel)||'gerente';meuNome=(data&&data.nome)||''}}catch(e){papel='gerente'}
   if(meuNome)document.getElementById('whoName').textContent=meuNome;route()}

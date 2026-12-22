@@ -28,6 +28,7 @@ drop policy if exists perfis_ler on public.perfis;
 create policy perfis_ler on public.perfis for select to authenticated using (true);
 revoke all on public.perfis from anon;
 grant select on public.perfis to authenticated;
+grant all on public.perfis to service_role;
 
 -- 3. Regras de acesso aos registros
 --    Administradores: tudo. Gerentes: só lançamentos do dia, relatos e a configuração (para ver pratos e preços).

@@ -226,6 +226,11 @@ dialog::backdrop{background:rgba(20,14,10,.55)}
 .wtxt{white-space:pre-wrap;font:14px/1.45 ui-monospace,Menlo,monospace;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px;max-height:320px;overflow:auto;margin:8px 0 10px}
 .tpt{display:grid;grid-template-columns:1fr 220px;gap:12px;align-items:center;padding:12px;border-radius:12px;background:var(--surf)}.tpt b{display:block;font-size:17px}.tpt small{color:var(--mut);font-size:13px}.tpt .stp{min-height:54px;font-size:20px}
 @media(max-width:700px){.seg.s3 button{padding:8px 4px}.seg.s3 button small{font-size:11px}.ifo{grid-template-columns:1fr 1fr}.ifo>b{grid-column:1/-1}.tpt{grid-template-columns:1fr}}
+.rzf{display:flex;flex-direction:column;gap:10px}.rzs{display:flex;align-items:center;gap:8px;margin-top:6px;font-size:17px}.rzs .n{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--ink);color:var(--bg);font-size:14px;font-weight:800}
+.rtip{display:grid;grid-template-columns:1fr 1fr;gap:8px}.rtip button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-height:64px;padding:10px 12px;border-radius:14px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;text-align:left;cursor:pointer}.rtip b{font-size:17px}.rtip small{font-size:12px;color:var(--mut)}.rtip button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}.rtip button.on small{color:inherit;opacity:.8}
+.recbig{width:100%;min-height:64px;border-radius:14px;border:2px dashed var(--terra);background:var(--bg);color:var(--terra);font:inherit;font-size:17px;font-weight:700;cursor:pointer}.recbig.on{background:var(--terra);color:#fff;border-style:solid;animation:pul 1.2s infinite}@keyframes pul{50%{opacity:.75}}
+.lnk{background:none;border:0;padding:4px 0;color:var(--ink);text-decoration:underline;font:inherit;font-size:14px;cursor:pointer}.lnk.mais{align-self:flex-start;font-weight:700}
+.rzdet{display:flex;flex-direction:column;gap:10px;padding:12px;border-radius:12px;background:var(--bg);border:1px solid var(--line)}.btn.big{min-height:56px;font-size:17px;width:100%}
 @media(max-width:700px){.lzh{display:none}.lzr{grid-template-columns:1fr 1fr;gap:6px 10px;padding:10px 0}.lzr .pn{grid-column:1/-1}.lzc small{display:block;margin-bottom:3px}.stp{grid-template-columns:44px minmax(0,1fr) 44px;min-height:48px}.lze{grid-template-columns:minmax(0,1fr) 150px}.lze .btn{grid-column:1/-1;justify-self:start}.apr{grid-template-columns:minmax(0,1fr)}.lzbar{border-radius:12px 12px 0 0;padding:10px 12px}}
 </style>
 </head>
@@ -813,14 +818,15 @@ function lzLerCampos(){if(!lz)return;const ob=document.getElementById('lz-obs');
 function lzSetMoeda(id,val){const [a,k]=id.split('.');const v=moeda(val);if(a==='x')lz[k]=v;else (a==='d'?lz.delivery:lz.salao).pg[k]=v}
 
 // ---------- Relatos da equipe ----------
-const RTIPOS=['Reclamação de cliente','Sugestão de cliente','Elogio de cliente','Problema interno','Sugestão da equipe'];
-const RONDE=()=>['Balcão','Salão','Delivery','iFood','InstaPedidos','WhatsApp/telefone',...empresas().map(e=>'Empresa '+e),'Cozinha','Outro'];
+const RTIPOS=['Reclamação de cliente','Sugestão','Elogio de cliente','Problema interno'];
+const RTIP_L={'Reclamação de cliente':['Reclamação','de cliente'],'Sugestão':['Sugestão','de cliente ou da equipe'],'Elogio de cliente':['Elogio','de cliente'],'Problema interno':['Problema','na cozinha, equipe, equipamento']};
+const RONDE=()=>['Salão / balcão','Delivery','iFood',...empresas().map(e=>'Empresa '+e),'Cozinha'];
 const RMOT=['Atraso na entrega','Comida fria','Pedido errado','Faltou item','Sabor ou qualidade','Quantidade ou porção','Embalagem','Atendimento','Preço ou cobrança','Higiene','Acabou o prato','Equipamento','Falta de funcionário','Outro'];
 const RFEITO=['Nada ainda','Pedimos desculpas','Refizemos ou trocamos','Desconto ou brinde','Reembolso','Avisamos a cozinha','Avisamos os donos'];
 const RGRAV=['Leve','Média','Grave'];
-let rz=null,rzFilt='abertos',gravando=null,ditando=null;
+let rz=null,rzFilt='abertos',gravando=null,ditando=null,rzMais=false,rzHora=false;
 const agoraHM=()=>{const n=new Date();return pad(n.getHours())+':'+pad(n.getMinutes())};
-function rzNovo(){return {id:uid(),tipo:'Reclamação de cliente',data:ymd(today()),hora:agoraHM(),onde:'',motivos:[],prato:'',cliente:'',gravidade:'Média',texto:'',feito:[],feitoTxt:'',anexos:[]}}
+function rzNovo(){return {id:uid(),tipo:'',data:ymd(today()),hora:agoraHM(),onde:'',motivos:[],prato:'',cliente:'',gravidade:'Média',texto:'',feito:[],feitoTxt:'',anexos:[]}}
 function rzG(){if(!rz)rz=LS.get('ss-rz',null)||rzNovo();return rz}
 const rzSalvaLocal=()=>LS.set('ss-rz',rz);
 const chipsR=(campo,ops,multi)=>`<div class="chips big">${ops.map(o=>{const on=multi?(rz[campo]||[]).includes(o):rz[campo]===o;return `<button type="button" class="chip ${on?'on':''}" data-rz="${campo}|${multi?1:0}" data-v="${esc(o)}">${esc(o)}</button>`}).join('')}</div>`;
@@ -833,24 +839,33 @@ function relatoCard(x){const g=x.gravidade==='Grave';
    ${(x.feito||[]).length||x.feitoTxt?`<div class="s14"><b>O que foi feito:</b> ${esc([...(x.feito||[]),x.feitoTxt].filter(Boolean).join(' · '))}</div>`:''}
    ${(x.respostas||[]).length?`<div class="reps">${x.respostas.map(r=>`<div><b>${esc(r.autor)}</b> <span class="mut s13">${new Date(r.ts).toLocaleDateString('pt-BR',{day:'2-digit',month:'short'})}</span><div>${esc(r.texto)}</div></div>`).join('')}</div>`:''}
    ${isAdm()?`<div class="btns"><button class="btn sm" data-rrep="${esc(x.id)}">Responder</button>${x.tipo&&!x.tipo.startsWith('Elogio')?`<button class="btn sm" data-racao="${esc(x.id)}">Virar ação</button>`:''}<button class="btn sm" data-rdel="${esc(x.id)}">Excluir</button></div>`:''}</article>`}
-V.relatos=()=>{const r=rzG();const hoje=S.lanc.find(l=>l.id===ymd(today()));const pr=[...new Set([...(((hoje||{}).lancamento||{}).pratos||[]),...(lz&&lz.data===ymd(today())?lz.pratos:[])])];
-  const SR=window.SpeechRecognition||window.webkitSpeechRecognition,podeGravar=!!(navigator.mediaDevices&&window.MediaRecorder);
+V.relatos=()=>{const r=rzG();const hoje=S.lanc.find(l=>l.id===ymd(today()));const pr=[...new Set([...(((hoje||{}).lancamento||{}).pratos||[]),...(lz&&lz.data===ymd(today())?lz.pratos:[]),...pratosSugeridos(ymd(today()))])];
+  const podeGravar=!!(navigator.mediaDevices&&window.MediaRecorder),audios=r.anexos.filter(a=>a.tipo==='audio').length;
   const L=S.relato.filter(x=>rzFilt==='todos'||(rzFilt==='abertos'?x.status!=='Resolvido':x.status==='Resolvido')).sort((a,b)=>(b.data+(b.hora||''))>(a.data+(a.hora||''))?1:-1);
-  return `<div class="wrap"><div class="top"><div><h1>Relatos</h1><p>Reclamações, sugestões e elogios de clientes e problemas do dia a dia. Grave um áudio se for mais rápido.</p></div></div>
+  const quandoTxt=(r.data===ymd(today())?'Hoje':dm(r.data))+', '+esc(r.hora);
+  const nDet=(r.motivos||[]).length+(r.prato?1:0)+(r.cliente?1:0)+((r.feito||[]).length?1:0)+(r.gravidade&&r.gravidade!=='Média'?1:0);
+  return `<div class="wrap"><div class="top"><div><h1>Relatos</h1><p>Aconteceu algo com cliente ou na cozinha? Conte aqui em 3 toques. Gravar áudio é o jeito mais rápido.</p></div></div>
   <div class="grid g2"><form class="card tint rzf" id="rzform">
-   <div class="f">O que aconteceu?${chipsR('tipo',RTIPOS)}</div>
-   <div class="fg"><label class="f">Dia<input type="date" id="rz-data" value="${esc(r.data)}" max="${ymd(today())}"></label><label class="f">Hora<input type="time" id="rz-hora" value="${esc(r.hora)}"></label></div>
-   <div class="f">Onde?${chipsR('onde',RONDE())}</div>
-   <div class="f">Motivo (pode marcar mais de um)${chipsR('motivos',RMOT,1)}</div>
-   ${pr.length?`<div class="f">Qual prato? (opcional)${chipsR('prato',pr)}</div>`:`<label class="f">Qual prato? (opcional)<input id="rz-prato" value="${esc(r.prato)}"></label>`}
-   <div class="fg"><label class="f">Cliente (nome ou telefone, opcional)<input id="rz-cliente" value="${esc(r.cliente)}"></label><div class="f">Gravidade${chipsR('gravidade',RGRAV)}</div></div>
-   <label class="f">Conte com detalhes<textarea id="rz-texto" rows="4" placeholder="Ex.: Cliente do delivery ligou às 12h40: a marmita chegou fria e sem a salada.">${esc(r.texto)}</textarea></label>
-   <div class="btns">${podeGravar?`<button type="button" class="btn ${gravando?'rec':''}" data-rzrec>${gravando?'■ Parar gravação <span id="rz-t">0:00</span>':'● Gravar áudio'}</button>`:''}${SR?`<button type="button" class="btn ${ditando?'rec':''}" data-rzdit>${ditando?'■ Parar ditado':'Ditar texto'}</button>`:''}<label class="btn">Foto<input type="file" accept="image/*,video/*" capture="environment" id="rz-foto" hidden></label></div>
+   <div class="rzq">${rzHora?`<div class="fg"><label class="f">Dia<input type="date" id="rz-data" value="${esc(r.data)}" max="${ymd(today())}"></label><label class="f">Hora<input type="time" id="rz-hora" value="${esc(r.hora)}"></label></div>`:`<span class="mut s14">Quando: <b>${quandoTxt}</b></span> <button type="button" class="lnk" data-rzhora>mudar</button>`}</div>
+   <div class="rzs"><span class="n">1</span><b>O que aconteceu?</b></div>
+   <div class="rtip">${RTIPOS.map(t=>`<button type="button" class="${r.tipo===t?'on':''}" data-rz="tipo|0" data-v="${esc(t)}"><b>${RTIP_L[t][0]}</b><small>${RTIP_L[t][1]}</small></button>`).join('')}</div>
+   <div class="rzs"><span class="n">2</span><b>Onde?</b></div>${chipsR('onde',RONDE())}
+   <div class="rzs"><span class="n">3</span><b>Conte o que houve</b></div>
+   ${podeGravar?`<button type="button" class="recbig ${gravando?'on':''}" data-rzrec>${gravando?`■ Parar e anexar <span id="rz-t">0:00</span>`:audios?'🎤 Gravar outro áudio':'🎤 Toque para gravar um áudio'}</button>`:''}
    ${r.anexos.length?`<div class="mds">${r.anexos.map((a,i)=>`<div class="mdi">${midia(a)}<button type="button" class="btn sm" data-rzax="${i}">Tirar</button></div>`).join('')}</div>`:''}
-   <div class="f">O que foi feito na hora?${chipsR('feito',RFEITO,1)}</div>
-   <label class="f">Complemento (opcional)<input id="rz-feitotxt" value="${esc(r.feitoTxt)}" placeholder="Ex.: mandamos outra marmita às 13h10"></label>
+   <label class="f">${podeGravar?'ou escreva':'Escreva o que houve'}<textarea id="rz-texto" rows="3" placeholder="Ex.: cliente do delivery ligou, a marmita chegou fria.">${esc(r.texto)}</textarea></label>
+   <label class="btn sm" style="align-self:flex-start">📷 Anexar foto<input type="file" accept="image/*,video/*" capture="environment" id="rz-foto" hidden></label>
+   <button type="button" class="lnk mais" data-rzmais>${rzMais?'− Esconder detalhes':`+ Mais detalhes (opcional)${nDet?` · ${nDet} preenchido${nDet>1?'s':''}`:''}`}</button>
+   ${rzMais?`<div class="rzdet">
+    <div class="f">Motivo${chipsR('motivos',RMOT,1)}</div>
+    <div class="f">Qual prato?${chipsR('prato',pr)}</div>
+    <label class="f">Cliente (nome ou telefone)<input id="rz-cliente" value="${esc(r.cliente)}"></label>
+    <div class="f">É grave?${chipsR('gravidade',RGRAV)}</div>
+    <div class="f">O que vocês fizeram na hora?${chipsR('feito',RFEITO,1)}</div>
+    <label class="f">Complemento<input id="rz-feitotxt" value="${esc(r.feitoTxt)}" placeholder="Ex.: mandamos outra marmita às 13h10"></label></div>`:''}
    <p class="late s14" id="rz-err" hidden></p>
-   <div class="btns" style="justify-content:flex-end"><button type="button" class="btn" data-rzlimpa>Limpar</button><button class="btn pri" type="submit">Enviar relato</button></div></form>
+   <button class="btn pri big" type="submit">Enviar relato</button>
+   ${r.texto||r.anexos.length||r.onde?`<button type="button" class="lnk" data-rzlimpa style="align-self:center">Descartar e começar de novo</button>`:''}</form>
   <div><div class="hd"><h3>${L.length} relatos</h3><div class="chips">${[['abertos','Abertos'],['resolvidos','Resolvidos'],['todos','Todos']].map(([k,l])=>`<button class="chip ${rzFilt===k?'on':''}" data-rzf="${k}">${l}</button>`).join('')}</div></div>
   <div class="feed">${L.slice(0,60).map(relatoCard).join('')||'<div class="empty">Nenhum relato por aqui.</div>'}</div></div></div></div>`};
 function rzLer(){const g=id=>{const e=document.getElementById(id);return e?e.value:null};const r=rzG();
@@ -872,9 +887,9 @@ function rzDitar(){if(ditando){ditando.stop();return}const SR=window.SpeechRecog
   r.onend=()=>{ditando=null;render()};r.onerror=e=>{if(e.error==='not-allowed')toast('Libere o microfone no navegador para ditar.')};
   try{r.start();ditando=r;render()}catch(e){toast('Não foi possível iniciar o ditado.')}}
 function rzEnviar(){rzLer();const r=rzG(),err=document.getElementById('rz-err');
-  const falta=!r.tipo?'Escolha o que aconteceu.':!r.onde?'Marque onde aconteceu.':(!r.texto.trim()&&!r.anexos.some(a=>a.tipo==='audio'))?'Escreva o relato ou grave um áudio.':'';
+  const falta=!r.tipo?'Toque no que aconteceu (passo 1).':(!r.texto.trim()&&!r.anexos.length)?'Grave um áudio, escreva ou anexe uma foto (passo 3).':'';
   if(falta){err.textContent=falta;err.hidden=false;return}if(gravando){err.textContent='Pare a gravação antes de enviar.';err.hidden=false;return}
-  const o=Object.assign({},r,{texto:r.texto.trim(),autor:quem(),autorId:me&&me.id,ts:Date.now(),status:'Aberto',respostas:[]});
+  rzMais=false;rzHora=false;const o=Object.assign({},r,{texto:r.texto.trim(),autor:quem(),autorId:me&&me.id,ts:Date.now(),status:'Aberto',respostas:[]});
   put('relato',o);rz=rzNovo();rzSalvaLocal();dirty.clear();toast('Relato enviado. Obrigado!')}
 
 // ---------- Conteúdo: anexos, aprovação e publicados ----------
@@ -932,7 +947,8 @@ vw.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)r
   else if(d.lzp)lzPratosDlg();
   else if(d.rz){const [campo,multi]=d.rz.split('|');rzLer();const r=rzG(),v=d.v;if(multi==='1'){const s=new Set(r[campo]||[]);s.has(v)?s.delete(v):s.add(v);r[campo]=[...s]}else r[campo]=r[campo]===v&&campo!=='tipo'?'':v;rzSalvaLocal();render()}
   else if(d.rzrec!==undefined){rzLer();rzGravar()}
-  else if(d.rzdit!==undefined)rzDitar();
+  else if(d.rzhora!==undefined){rzLer();rzHora=true;render()}
+  else if(d.rzmais!==undefined){rzLer();rzMais=!rzMais;render()}
   else if(d.rzax!==undefined){rzLer();rzG().anexos.splice(+d.rzax,1);rzSalvaLocal();render()}
   else if(d.rzlimpa!==undefined){rz=rzNovo();rzSalvaLocal();dirty.clear();render()}
   else if(d.rzf){rzLer();rzFilt=d.rzf;render()}
